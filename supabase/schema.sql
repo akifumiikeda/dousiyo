@@ -1,0 +1,5 @@
+-- このファイルは廃止されました。
+-- 以下を使用してください:
+--
+--   本番スキーマ : supabase/migrations/001_initial_schema.sql
+--   開発データ   : supabase/seeds/dev_data.sql
