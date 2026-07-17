@@ -4,12 +4,15 @@ import { Layout } from '../components/Layout'
 import { StatusBadge } from '../components/StatusBadge'
 import { UrgencyBadge } from '../components/UrgencyBadge'
 import { TreatmentBadge } from '../components/TreatmentBadge'
-import { ConsentView, PatientStatus, TreatmentType, STATUS_LABELS, getUrgencyLevel } from '../types'
+import { ConsentView, Patient, PatientStatus, TreatmentType, STATUS_LABELS, getUrgencyLevel } from '../types'
 import { usePatients } from '../hooks/usePatients'
 
 type FilterType =
   | 'all' | 'expired' | 'within7' | 'within30'
   | PatientStatus | TreatmentType
+
+// 同一患者の同意をまとめた表示単位（データは分離のまま）
+type PatientGroup = { patient: Patient; consents: ConsentView[] }
 
 const FILTERS: { value: FilterType; label: string }[] = [
   { value: 'all', label: '全件' },
@@ -69,6 +72,23 @@ export function PatientList() {
     return consentViews.filter((v) => v.status === filter)
   }, [consentViews, filter])
 
+  // 同一患者の同意（マッサージ＋変形徒手など）を1枚のカードにまとめる。
+  // データは分離のまま — 表示だけをグループ化する。
+  // グループ順は各患者の中で最も期限が近い同意の期限日で決める。
+  const groups = useMemo<PatientGroup[]>(() => {
+    const byPatient = new Map<string, PatientGroup>()
+    for (const v of filtered) {
+      const g = byPatient.get(v.patient_id)
+      if (g) g.consents.push(v)
+      else byPatient.set(v.patient_id, { patient: v.patient, consents: [v] })
+    }
+    const list = Array.from(byPatient.values())
+    for (const g of list) g.consents.sort((a, b) => a.expiry_date.localeCompare(b.expiry_date))
+    return list.sort((a, b) =>
+      a.consents[0].expiry_date.localeCompare(b.consents[0].expiry_date)
+    )
+  }, [filtered])
+
   return (
     <Layout
       title="同意一覧"
@@ -117,9 +137,13 @@ export function PatientList() {
           </div>
         ) : (
           <div className="bg-white rounded-xl overflow-hidden shadow-sm border border-gray-100 divide-y divide-gray-100">
-            {filtered.map((v) => (
-              <ConsentRow key={v.id} consent={v} />
-            ))}
+            {groups.map((g) =>
+              g.consents.length === 1 ? (
+                <ConsentRow key={g.consents[0].id} consent={g.consents[0]} />
+              ) : (
+                <PatientGroupRow key={g.patient.id} group={g} />
+              )
+            )}
           </div>
         )}
 
@@ -156,6 +180,45 @@ function ConsentRow({ consent }: { consent: ConsentView }) {
       <div className="flex items-center gap-2 ml-2 shrink-0">
         <StatusBadge status={consent.status} size="sm" />
         <span className="text-gray-300 text-sm">›</span>
+      </div>
+    </Link>
+  )
+}
+
+// マッサージ・変形徒手など複数の同意を持つ患者を1枚にまとめて表示する。
+// 左端の緊急度ラインは最も期限が近い同意に合わせる。
+function PatientGroupRow({ group }: { group: PatientGroup }) {
+  const { patient, consents } = group
+  const topUrgency = getUrgencyLevel(consents[0].expiry_date)
+  const rowBorder =
+    topUrgency === 'expired' ? 'border-l-4 border-l-red-500'
+    : topUrgency === 'within7' ? 'border-l-4 border-l-orange-400'
+    : topUrgency === 'within30' ? 'border-l-4 border-l-yellow-400'
+    : ''
+
+  return (
+    <Link
+      to={`/patients/${patient.id}`}
+      className={`block px-3 py-3 hover:bg-gray-50 active:bg-gray-100 ${rowBorder}`}
+    >
+      <div className="flex items-center gap-2 min-w-0">
+        <span className="font-semibold text-gray-900 text-[15px] truncate">{patient.name}</span>
+        <span className="shrink-0 text-[10px] font-medium text-gray-500 bg-gray-100 rounded-full px-1.5 py-0.5">
+          {consents.length}件
+        </span>
+        <span className="text-xs text-gray-400 shrink-0 ml-auto">{patient.doctor_name}</span>
+        <span className="text-gray-300 text-sm shrink-0">›</span>
+      </div>
+
+      <div className="mt-2 space-y-1.5">
+        {consents.map((c) => (
+          <div key={c.id} className="flex items-center gap-2 flex-wrap">
+            <TreatmentBadge type={c.treatment_type} size="sm" />
+            <UrgencyBadge expiryDate={c.expiry_date} />
+            <span className="text-xs text-gray-400">{c.expiry_date}</span>
+            <StatusBadge status={c.status} size="sm" />
+          </div>
+        ))}
       </div>
     </Link>
   )
