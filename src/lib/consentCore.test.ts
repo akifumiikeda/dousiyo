@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
   upsertConsents,
-  shouldWarnManualWithoutMassage,
   type Clock,
 } from './consentCore'
 import type { Consent, ConsentHistory } from '../types'
@@ -95,17 +94,5 @@ describe('upsertConsents — 冪等性・不変性', () => {
       consentDate: '2026-06-15',
     }, makeClock())
     expect(consents).toHaveLength(1)
-  })
-})
-
-describe('shouldWarnManualWithoutMassage — 変形徒手のみ選択の警告', () => {
-  it('変形徒手のみ → 警告する', () => {
-    expect(shouldWarnManualWithoutMassage(['manual_therapy'])).toBe(true)
-  })
-  it('マッサージ併選 → 警告しない', () => {
-    expect(shouldWarnManualWithoutMassage(['massage', 'manual_therapy'])).toBe(false)
-  })
-  it('マッサージのみ → 警告しない', () => {
-    expect(shouldWarnManualWithoutMassage(['massage'])).toBe(false)
   })
 })

@@ -17,10 +17,6 @@ import {
 import { usePatients } from '../hooks/usePatients'
 import { todayString, calculateExpiryForType } from '../lib/consentDate'
 import { fetchConsentHistories } from '../lib/storage'
-import {
-  shouldWarnManualWithoutMassage,
-  MANUAL_WITHOUT_MASSAGE_WARNING,
-} from '../lib/consentCore'
 
 export function PatientDetail() {
   const { id } = useParams<{ id: string }>()
@@ -122,8 +118,6 @@ export function PatientDetail() {
   const handleStatusChange = async (consentId: string, status: PatientStatus) => {
     await setConsentStatus(consentId, status)
   }
-
-  const warnManualOnly = shouldWarnManualWithoutMassage(renewTypes)
 
   return (
     <Layout
@@ -310,12 +304,6 @@ export function PatientDetail() {
                   )
                 })}
               </div>
-              {warnManualOnly && (
-                <div className="mt-2 p-2.5 bg-amber-50 border border-amber-200 text-amber-800 rounded-lg text-xs flex gap-2">
-                  <span aria-hidden>⚠️</span>
-                  <span>{MANUAL_WITHOUT_MASSAGE_WARNING}</span>
-                </div>
-              )}
             </div>
             <div className="flex gap-2">
               <button

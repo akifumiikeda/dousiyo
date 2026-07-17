@@ -9,10 +9,6 @@ import {
   TREATMENT_LABELS,
   TREATMENT_CYCLE_LABELS,
 } from '../types'
-import {
-  shouldWarnManualWithoutMassage,
-  MANUAL_WITHOUT_MASSAGE_WARNING,
-} from '../lib/consentCore'
 import { downloadBackupJSON } from '../lib/migration'
 import { supabase } from '../lib/supabase'
 
@@ -32,8 +28,6 @@ export function AddPatient() {
 
   const toggleType = (t: TreatmentType) =>
     setTypes((prev) => (prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t]))
-
-  const warnManualOnly = shouldWarnManualWithoutMassage(types)
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -150,14 +144,6 @@ export function AddPatient() {
                 )
               })}
             </div>
-
-            {/* 変形徒手のみ選択の警告（登録はブロックしない） */}
-            {warnManualOnly && (
-              <div className="mt-2 p-2.5 bg-amber-50 border border-amber-200 text-amber-800 rounded-lg text-xs flex gap-2">
-                <span aria-hidden>⚠️</span>
-                <span>{MANUAL_WITHOUT_MASSAGE_WARNING}</span>
-              </div>
-            )}
           </div>
 
           <div>

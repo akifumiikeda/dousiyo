@@ -103,19 +103,3 @@ export function upsertConsents(
 
   return { consents: nextConsents, histories: nextHistories, affected }
 }
-
-/**
- * 変形徒手のみ選択（マッサージ無し）を警告すべきか。
- * 登録自体はブロックしない（警告のみ）。
- */
-export function shouldWarnManualWithoutMassage(
-  treatmentTypes: TreatmentType[]
-): boolean {
-  return (
-    treatmentTypes.includes('manual_therapy') &&
-    !treatmentTypes.includes('massage')
-  )
-}
-
-export const MANUAL_WITHOUT_MASSAGE_WARNING =
-  '変形徒手矯正術はマッサージ同意が併せて必要です'
